@@ -1,0 +1,184 @@
+
+@page "/students"
+
+<PageTitle>Students - MyGradebook</PageTitle>
+
+<div class="students-header">
+    <div>
+        <h1>Students</h1>
+        <p>Manage and organize your student records.</p>
+    </div>
+
+    <button class="add-student-btn" @onclick="OpenForm">
+        + Add Student
+    </button>
+</div>
+
+@if (showForm)
+{
+    <div class="student-form-container">
+        <h2>Add New Student</h2>
+
+        <div class="student-form">
+            <div>
+                <label>Student ID</label>
+                <input @bind="studentId" placeholder="Enter student ID" />
+            </div>
+
+            <div>
+                <label>Full Name</label>
+                <input @bind="fullName" placeholder="Enter full name" />
+            </div>
+
+            <div>
+                <label>Email</label>
+                <input type="email" @bind="email" placeholder="Enter email" />
+            </div>
+
+            <div>
+                <label>Phone Number</label>
+                <input @bind="phone" placeholder="Enter phone number" />
+            </div>
+
+            <div>
+                <label>Date of Birth</label>
+                <input type="date" @bind="dateOfBirth" />
+            </div>
+
+            <div>
+                <label>Gender</label>
+                <select @bind="gender">
+                    <option value="">Select gender</option>
+                    <option>Male</option>
+                    <option>Female</option>
+                    <option>Other</option>
+                </select>
+            </div>
+
+            <div>
+                <label>Academic Programme</label>
+                <input @bind="programme" placeholder="Enter programme" />
+            </div>
+
+            <div>
+                <label>Semester</label>
+                <input @bind="semester" placeholder="Enter semester" />
+            </div>
+
+            <div class="full-width">
+                <label>Address</label>
+                <input @bind="address" placeholder="Enter address" />
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button class="cancel-btn" @onclick="CloseForm">Cancel</button>
+            <button class="save-btn" @onclick="SaveStudent">Save Student</button>
+        </div>
+    </div>
+}
+
+<div class="students-toolbar">
+    <input type="text" placeholder="Search students..." />
+</div>
+
+<div class="students-table-container">
+    <table class="students-table">
+        <thead>
+            <tr>
+                <th>Student ID</th>
+                <th>Student Name</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            @if (students.Count == 0)
+            {
+                <tr>
+                    <td colspan="5" class="empty-message">
+                        No students found. Add your first student.
+                    </td>
+                </tr>
+            }
+            else
+            {
+                @foreach (var student in students)
+                {
+                    <tr>
+                        <td>@student.Id</td>
+                        <td>@student.Name</td>
+                        <td>@student.Email</td>
+                        <td>@student.Phone</td>
+                        <td>—</td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    private bool showForm = false;
+
+    private string studentId = "";
+    private string fullName = "";
+    private string email = "";
+    private string phone = "";
+    private DateTime? dateOfBirth = null;
+    private string gender = "";
+    private string programme = "";
+    private string semester = "";
+    private string address = "";
+
+    private List<StudentRecord> students = new();
+
+    private void OpenForm()
+    {
+        showForm = true;
+    }
+
+    private void CloseForm()
+    {
+        showForm = false;
+    }
+
+    private void SaveStudent()
+    {
+        if (string.IsNullOrWhiteSpace(studentId) ||
+            string.IsNullOrWhiteSpace(fullName))
+        {
+            return;
+        }
+
+        students.Add(new StudentRecord
+        {
+            Id = studentId,
+            Name = fullName,
+            Email = email,
+            Phone = phone
+        });
+
+        studentId = "";
+        fullName = "";
+        email = "";
+        phone = "";
+        dateOfBirth = null;
+        gender = "";
+        programme = "";
+        semester = "";
+        address = "";
+
+        showForm = false;
+    }
+
+    private class StudentRecord
+    {
+        public string Id { get; set; } = "";
+        public string Name { get; set; } = "";
+        public string Email { get; set; } = "";
+        public string Phone { get; set; } = "";
+    }
+}
