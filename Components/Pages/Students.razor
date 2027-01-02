@@ -1,5 +1,10 @@
 
 @page "/students"
+@using Microsoft.EntityFrameworkCore
+@using MyGradebook.Models
+@using MyGradebook.Services
+@inject StudentService StudentService
+@inject IJSRuntime JS
 
 <PageTitle>Students - MyGradebook</PageTitle>
 
@@ -17,7 +22,12 @@
 @if (showForm)
 {
     <div class="student-form-container">
-        <h2>Add New Student</h2>
+        <h2>@(isEditing ? "Edit Student" : "Add New Student")</h2>
+
+        @if (!string.IsNullOrWhiteSpace(errorMessage))
+        {
+            <p class="error-message">@errorMessage</p>
+        }
 
         <div class="student-form">
             <div>
@@ -72,8 +82,13 @@
         </div>
 
         <div class="form-actions">
-            <button class="cancel-btn" @onclick="CloseForm">Cancel</button>
-            <button class="save-btn" @onclick="SaveStudent">Save Student</button>
+            <button class="cancel-btn" @onclick="CloseForm">
+                Cancel
+            </button>
+
+            <button class="save-btn" @onclick="SaveStudent" disabled="@isSaving">
+                @(isSaving ? "Saving..." : isEditing ? "Update Student" : "Save Student")
+            </button>
         </div>
     </div>
 }
@@ -108,11 +123,19 @@
                 @foreach (var student in students)
                 {
                     <tr>
-                        <td>@student.Id</td>
-                        <td>@student.Name</td>
+                        <td>@student.StudentId</td>
+                        <td>@student.FullName</td>
                         <td>@student.Email</td>
                         <td>@student.Phone</td>
-                        <td>—</td>
+                        <td>
+                            <button @onclick="() => EditStudent(student)">
+                                Edit
+                            </button>
+
+                            <button @onclick="() => DeleteStudent(student.Id)">
+                                Delete
+                            </button>
+                        </td>
                     </tr>
                 }
             }
@@ -122,6 +145,10 @@
 
 @code {
     private bool showForm = false;
+    private bool isSaving = false;
+    private bool isEditing = false;
+
+    private int editingStudentId;
 
     private string studentId = "";
     private string fullName = "";
@@ -133,34 +160,75 @@
     private string semester = "";
     private string address = "";
 
-    private List<StudentRecord> students = new();
+    private string errorMessage = "";
+
+    private List<Student> students = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadStudents();
+    }
+
+    private async Task LoadStudents()
+    {
+        students = await StudentService.GetStudentsAsync();
+    }
 
     private void OpenForm()
     {
+        ClearForm();
+        isEditing = false;
         showForm = true;
+    }
+
+    private void EditStudent(Student student)
+    {
+        editingStudentId = student.Id;
+
+        studentId = student.StudentId;
+        fullName = student.FullName;
+        email = student.Email;
+        phone = student.Phone;
+        dateOfBirth = student.DateOfBirth;
+        gender = student.Gender;
+        programme = student.Programme;
+        semester = student.Semester;
+        address = student.Address;
+
+        isEditing = true;
+        errorMessage = "";
+        showForm = true;
+    }
+
+    private async Task DeleteStudent(int id)
+    {
+        bool confirmed = await JS.InvokeAsync<bool>(
+            "confirm",
+            "Are you sure you want to delete this student?"
+        );
+
+        if (!confirmed)
+            return;
+
+        try
+        {
+            await StudentService.DeleteStudentAsync(id);
+            await LoadStudents();
+        }
+        catch (Exception)
+        {
+            errorMessage = "Unable to delete student.";
+        }
     }
 
     private void CloseForm()
     {
         showForm = false;
+        errorMessage = "";
     }
 
-    private void SaveStudent()
+    private void ClearForm()
     {
-        if (string.IsNullOrWhiteSpace(studentId) ||
-            string.IsNullOrWhiteSpace(fullName))
-        {
-            return;
-        }
-
-        students.Add(new StudentRecord
-        {
-            Id = studentId,
-            Name = fullName,
-            Email = email,
-            Phone = phone
-        });
-
         studentId = "";
         fullName = "";
         email = "";
@@ -170,15 +238,75 @@
         programme = "";
         semester = "";
         address = "";
-
-        showForm = false;
+        errorMessage = "";
     }
 
-    private class StudentRecord
+    private async Task SaveStudent()
     {
-        public string Id { get; set; } = "";
-        public string Name { get; set; } = "";
-        public string Email { get; set; } = "";
-        public string Phone { get; set; } = "";
+        if (string.IsNullOrWhiteSpace(studentId) ||
+            string.IsNullOrWhiteSpace(fullName))
+        {
+            errorMessage = "Student ID and Full Name are required.";
+            return;
+        }
+
+        isSaving = true;
+        errorMessage = "";
+
+        try
+        {
+            var duplicate = students.Any(s =>
+                s.StudentId.Equals(
+                    studentId.Trim(),
+                    StringComparison.OrdinalIgnoreCase)
+                && s.Id != editingStudentId);
+
+            if (duplicate)
+            {
+                errorMessage = "This Student ID already exists.";
+                return;
+            }
+
+            var student = new Student
+            {
+                Id = isEditing ? editingStudentId : 0,
+                StudentId = studentId.Trim(),
+                FullName = fullName.Trim(),
+                Email = email.Trim(),
+                Phone = phone.Trim(),
+                DateOfBirth = dateOfBirth,
+                Gender = gender,
+                Programme = programme.Trim(),
+                Semester = semester.Trim(),
+                Address = address.Trim()
+            };
+
+            if (isEditing)
+            {
+                await StudentService.UpdateStudentAsync(student);
+            }
+            else
+            {
+                await StudentService.AddStudentAsync(student);
+            }
+
+            await LoadStudents();
+
+            ClearForm();
+            showForm = false;
+            isEditing = false;
+        }
+        catch (DbUpdateException)
+        {
+            errorMessage = "Unable to save student. Please check the Student ID.";
+        }
+        catch (Exception)
+        {
+            errorMessage = "Something went wrong while saving the student.";
+        }
+        finally
+        {
+            isSaving = false;
+        }
     }
 }
