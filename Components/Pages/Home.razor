@@ -3,42 +3,251 @@
 
 <PageTitle>Dashboard - MyGradebook</PageTitle>
 
-<div class="dashboard-header">
-    <div>
-        <h1>Dashboard</h1>
-        <p>Welcome to MyGradebook Management System.</p>
-    </div>
-</div>
+<div class="home-dashboard">
 
-<div class="dashboard-cards">
+    <!-- Welcome Banner -->
+    <section class="welcome-banner">
+        <div class="welcome-content">
+            <span class="welcome-label">
+                <i class="bi bi-mortarboard-fill"></i>
+                Academic Management
+            </span>
 
-    <div class="dashboard-card">
-        <h3>Total Students</h3>
-        <h2>0</h2>
-        <p>Registered students</p>
-    </div>
+            <h1>Welcome to MyGradebook Management System.</h1>
 
-    <div class="dashboard-card">
-        <h3>Total Subjects</h3>
-        <h2>0</h2>
-        <p>Available subjects</p>
-    </div>
+            <p>Track your students, manage grades and achieve better results.</p>
 
-    <div class="dashboard-card">
-        <h3>Average Marks</h3>
-        <h2>0%</h2>
-        <p>Overall performance</p>
-    </div>
+            <div class="welcome-line"></div>
+        </div>
 
-    <div class="dashboard-card">
-        <h3>Grade Statistics</h3>
-        <h2>--</h2>
-        <p>Student grade overview</p>
-    </div>
+        <div class="welcome-art" aria-hidden="true">
+            <div class="art-circle"></div>
+            <div class="book book-bottom"></div>
+            <div class="book book-middle"></div>
+            <div class="book book-top"></div>
+            <i class="bi bi-mortarboard-fill graduation-icon"></i>
+        </div>
+    </section>
 
-</div>
+    <!-- Clickable Summary Cards -->
+    <section class="dashboard-stats">
 
-<div class="dashboard-section">
-    <h2>Quick Overview</h2>
-    <p>Your student and academic records will appear here.</p>
+        <!-- Total Students -->
+        <a href="/students"
+           class="stat-card students-card"
+           aria-label="Open Students Management">
+
+            <div class="stat-icon">
+                <i class="bi bi-people-fill"></i>
+            </div>
+
+            <div class="stat-information">
+                <h3>Total Students</h3>
+                <h2>0</h2>
+                <p>Registered students</p>
+            </div>
+
+            <i class="bi bi-people-fill card-decoration"></i>
+        </a>
+
+        <!-- Total Subjects -->
+        <a href="/subjects"
+           class="stat-card subjects-card"
+           aria-label="Open Subjects Management">
+
+            <div class="stat-icon">
+                <i class="bi bi-book-fill"></i>
+            </div>
+
+            <div class="stat-information">
+                <h3>Total Subjects</h3>
+                <h2>0</h2>
+                <p>Available subjects</p>
+            </div>
+
+            <i class="bi bi-book-fill card-decoration"></i>
+        </a>
+
+        <!-- Average Marks -->
+        <a href="/grades"
+           class="stat-card marks-card"
+           aria-label="Open Grades Management">
+
+            <div class="stat-icon">
+                <i class="bi bi-star-fill"></i>
+            </div>
+
+            <div class="stat-information">
+                <h3>Average Marks</h3>
+                <h2>0%</h2>
+                <p>Overall performance</p>
+            </div>
+
+            <i class="bi bi-award-fill card-decoration"></i>
+        </a>
+
+        <!-- Grade Statistics -->
+        <a href="/grades"
+           class="stat-card grades-card"
+           aria-label="View Grade Statistics">
+
+            <div class="stat-icon">
+                <i class="bi bi-bar-chart-fill"></i>
+            </div>
+
+            <div class="stat-information">
+                <h3>Grade Statistics</h3>
+                <h2>--</h2>
+                <p>Student grade overview</p>
+            </div>
+
+            <i class="bi bi-graph-up-arrow card-decoration"></i>
+        </a>
+
+    </section>
+
+    <!-- Performance and Quick Overview -->
+    <section class="dashboard-bottom">
+
+        <!-- Performance Overview -->
+        <div class="dashboard-panel performance-panel">
+
+            <div class="panel-title">
+
+                <div class="title-left">
+                    <i class="bi bi-bar-chart-line-fill"></i>
+                    <h2>Performance Overview</h2>
+                </div>
+
+                <a href="/grades" class="semester-label">
+                    <i class="bi bi-eye"></i>
+                    View Grades
+                    <i class="bi bi-arrow-up-right"></i>
+                </a>
+
+            </div>
+
+            <div class="performance-content">
+
+                <!-- Performance Chart -->
+                <div class="chart-wrapper">
+
+                    <div class="chart-y-axis">
+                        <span>100</span>
+                        <span>80</span>
+                        <span>60</span>
+                        <span>40</span>
+                        <span>20</span>
+                        <span>0</span>
+                    </div>
+
+                    <div class="chart-area">
+
+                        <div class="chart-grid">
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                        </div>
+
+                        <div class="chart-baseline"></div>
+
+                        <div class="chart-data-point point-one"></div>
+                        <div class="chart-data-point point-two"></div>
+                        <div class="chart-data-point point-three"></div>
+
+                        <div class="chart-labels">
+                            <span>Mid Term</span>
+                            <span>Final Exam</span>
+                            <span>Overall</span>
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- Overall Average -->
+                <div class="average-section">
+
+                    <div class="average-circle">
+                        <div class="average-circle-inner">
+                            <h2>0%</h2>
+                        </div>
+                    </div>
+
+                    <h3>Overall Average</h3>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- Quick Overview -->
+        <div class="dashboard-panel quick-overview">
+
+            <div class="panel-title">
+                <div class="title-left">
+                    <i class="bi bi-lightning-charge-fill"></i>
+                    <h2>Quick Overview</h2>
+                </div>
+            </div>
+
+            <div class="quick-content">
+
+                <div class="quick-illustration">
+                    <div class="illustration-circle"></div>
+
+                    <i class="bi bi-clipboard2-check-fill clipboard-icon"></i>
+
+                    <div class="clock-icon">
+                        <i class="bi bi-clock-fill"></i>
+                    </div>
+
+                    <div class="sparkle sparkle-one">
+                        <i class="bi bi-stars"></i>
+                    </div>
+
+                    <div class="sparkle sparkle-two">
+                        <i class="bi bi-stars"></i>
+                    </div>
+                </div>
+
+                <h3>Your student and academic records will appear here.</h3>
+
+                <p>Manage your academic information easily from one place.</p>
+
+                <!-- Quick Navigation -->
+                <div class="quick-actions">
+
+                    <a href="/students">
+                        <i class="bi bi-people-fill"></i>
+                        Students
+                    </a>
+
+                    <a href="/subjects">
+                        <i class="bi bi-book-fill"></i>
+                        Subjects
+                    </a>
+
+                    <a href="/grades">
+                        <i class="bi bi-award-fill"></i>
+                        Grades
+                    </a>
+
+                    <a href="/assessments">
+                        <i class="bi bi-clipboard-check-fill"></i>
+                        Assessments
+                    </a>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
 </div>

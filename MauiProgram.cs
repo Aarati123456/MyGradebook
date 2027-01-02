@@ -28,6 +28,8 @@ public static class MauiProgram
 
         // Student Service Registration
         builder.Services.AddSingleton<StudentService>();
+        builder.Services.AddSingleton<SubjectService>();
+
 
 #if DEBUG
         builder.Services.AddBlazorWebViewDeveloperTools();
@@ -45,6 +47,21 @@ public static class MauiProgram
 
             using var db = dbFactory.CreateDbContext();
             db.Database.EnsureCreated();
+            db.Database.ExecuteSqlRaw("""
+    CREATE TABLE IF NOT EXISTS Subjects (
+        Id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+        SubjectCode TEXT NOT NULL,
+        SubjectName TEXT NOT NULL,
+        CreditHours INTEGER NOT NULL,
+        Semester TEXT NOT NULL,
+        Description TEXT NOT NULL
+    );
+    """);
+
+db.Database.ExecuteSqlRaw("""
+    CREATE UNIQUE INDEX IF NOT EXISTS IX_Subjects_SubjectCode
+    ON Subjects (SubjectCode);
+    """);
         }
 
         return app;

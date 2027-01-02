@@ -1,3 +1,4 @@
+
 using Microsoft.EntityFrameworkCore;
 using MyGradebook.Models;
 
@@ -12,12 +13,18 @@ public class AppDbContext : DbContext
 
     public DbSet<Student> Students => Set<Student>();
 
+    public DbSet<Subject> Subjects => Set<Subject>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
 
         modelBuilder.Entity<Student>()
             .HasIndex(s => s.StudentId)
+            .IsUnique();
+
+        modelBuilder.Entity<Subject>()
+            .HasIndex(s => s.SubjectCode)
             .IsUnique();
     }
 }

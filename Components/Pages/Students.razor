@@ -1,147 +1,417 @@
-
 @page "/students"
 @using Microsoft.EntityFrameworkCore
 @using MyGradebook.Models
 @using MyGradebook.Services
+@using System.Linq
+@using System.Collections.Generic
 @inject StudentService StudentService
 @inject IJSRuntime JS
 
 <PageTitle>Students - MyGradebook</PageTitle>
 
-<div class="students-header">
-    <div>
-        <h1>Students</h1>
-        <p>Manage and organize your student records.</p>
-    </div>
+<div class="students-dashboard">
 
-    <button class="add-student-btn" @onclick="OpenForm">
-        + Add Student
-    </button>
+    <!-- Page Header -->
+    <section class="students-hero">
+        <div class="students-hero-content">
+            <span class="students-eyebrow">
+                <i class="bi bi-mortarboard-fill"></i>
+                STUDENT MANAGEMENT
+            </span>
+
+            <h1>Students</h1>
+            <p>Manage and organize your student records.</p>
+        </div>
+
+        <div class="students-hero-icon">
+            <i class="bi bi-people-fill"></i>
+        </div>
+    </section>
+
+    <!-- Summary Cards -->
+    <section class="student-summary">
+
+        <a href="#student-list" class="student-stat-card total-card">
+            <div class="student-stat-icon">
+                <i class="bi bi-people-fill"></i>
+            </div>
+            <div>
+                <p>Total Students</p>
+                <h2>@students.Count</h2>
+                <span>Registered students</span>
+            </div>
+        </a>
+
+        <a href="#student-list" class="student-stat-card programme-card">
+            <div class="student-stat-icon">
+                <i class="bi bi-mortarboard-fill"></i>
+            </div>
+            <div>
+                <p>Programmes</p>
+                <h2>@TotalProgrammes</h2>
+                <span>Available programmes</span>
+            </div>
+        </a>
+
+        <a href="#student-list" class="student-stat-card semester-card">
+            <div class="student-stat-icon">
+                <i class="bi bi-calendar-check-fill"></i>
+            </div>
+            <div>
+                <p>Semesters</p>
+                <h2>@TotalSemesters</h2>
+                <span>Recorded semesters</span>
+            </div>
+        </a>
+
+    </section>
+
+    <!-- Notification -->
+    @if (!string.IsNullOrWhiteSpace(pageMessage))
+    {
+        <div class="student-notice">
+            <i class="bi bi-check-circle-fill"></i>
+            @pageMessage
+
+            <button type="button"
+                    @onclick="() => pageMessage = string.Empty">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+    }
+
+    <!-- Student Management Panel -->
+    <section class="student-management-panel" id="student-list">
+
+        <div class="student-toolbar">
+
+            <div class="student-toolbar-title">
+                <div class="toolbar-icon">
+                    <i class="bi bi-person-lines-fill"></i>
+                </div>
+
+                <div>
+                    <h2>Student Records</h2>
+                    <p>View and manage all registered students.</p>
+                </div>
+            </div>
+
+            <button type="button"
+                    class="add-student-btn"
+                    @onclick="OpenForm">
+                <i class="bi bi-plus-lg"></i>
+                Add Student
+            </button>
+
+        </div>
+
+        <!-- Search and Result Count -->
+        <div class="student-search-row">
+
+            <div class="student-search">
+                <i class="bi bi-search"></i>
+
+                <input type="search"
+                       placeholder="Search by ID, name, email or phone..."
+                       @bind="searchText"
+                       @bind:event="oninput" />
+
+                @if (!string.IsNullOrWhiteSpace(searchText))
+                {
+                    <button type="button"
+                            title="Clear search"
+                            @onclick="() => searchText = string.Empty">
+                        <i class="bi bi-x-circle-fill"></i>
+                    </button>
+                }
+            </div>
+
+            <span class="student-result-count">
+                @filteredStudents.Count Students
+            </span>
+
+        </div>
+
+        <!-- Student Table -->
+        <div class="student-table-wrapper">
+
+            <table class="students-table">
+
+                <thead>
+                    <tr>
+                        <th>Student ID</th>
+                        <th>Student Name</th>
+                        <th>Email</th>
+                        <th>Phone</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    @if (filteredStudents.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="5">
+                                <div class="student-empty-state">
+                                    <div class="empty-icon">
+                                        <i class="bi bi-people-fill"></i>
+                                    </div>
+
+                                    @if (students.Count == 0)
+                                    {
+                                        <h3>No Students Yet</h3>
+                                        <p>Add your first student to get started.</p>
+
+                                        <button type="button"
+                                                class="empty-add-btn"
+                                                @onclick="OpenForm">
+                                            <i class="bi bi-plus-lg"></i>
+                                            Add First Student
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <h3>No Matching Students</h3>
+                                        <p>Try searching with a different keyword.</p>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var student in filteredStudents)
+                        {
+                            <tr>
+                                <td>
+                                    <span class="student-id-badge">
+                                        @student.StudentId
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <div class="student-name-cell">
+
+                                        <div class="student-avatar">
+                                            @GetInitials(student.FullName)
+                                        </div>
+
+                                        <div class="student-name-details">
+                                            <strong>@student.FullName</strong>
+
+                                            @if (!string.IsNullOrWhiteSpace(student.Programme))
+                                            {
+                                                <span>@student.Programme</span>
+                                            }
+                                        </div>
+
+                                    </div>
+                                </td>
+
+                                <td>
+                                    <div class="student-contact">
+                                        <i class="bi bi-envelope"></i>
+                                        @student.Email
+                                    </div>
+                                </td>
+
+                                <td>
+                                    <div class="student-contact">
+                                        <i class="bi bi-telephone"></i>
+                                        @student.Phone
+                                    </div>
+                                </td>
+
+                                <td>
+                                    <div class="student-actions">
+
+                                        <button type="button"
+                                                class="student-edit-btn"
+                                                title="Edit Student"
+                                                @onclick="() => EditStudent(student)">
+                                            <i class="bi bi-pencil-square"></i>
+                                            Edit
+                                        </button>
+
+                                        <button type="button"
+                                                class="student-delete-btn"
+                                                title="Delete Student"
+                                                @onclick="() => DeleteStudent(student.Id)">
+                                            <i class="bi bi-trash3-fill"></i>
+                                            Delete
+                                        </button>
+
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <!-- Table Footer -->
+        <div class="student-table-footer">
+            <span>
+                Showing @filteredStudents.Count of @students.Count students
+            </span>
+
+            <span>
+                <i class="bi bi-database-check"></i>
+                Student Records
+            </span>
+        </div>
+
+    </section>
+
 </div>
 
+<!-- Add / Edit Student Modal -->
 @if (showForm)
 {
-    <div class="student-form-container">
-        <h2>@(isEditing ? "Edit Student" : "Add New Student")</h2>
+    <div class="student-modal-backdrop"
+         @onclick="CloseForm">
 
-        @if (!string.IsNullOrWhiteSpace(errorMessage))
-        {
-            <p class="error-message">@errorMessage</p>
-        }
+        <section class="student-form-container"
+                 @onclick:stopPropagation="true">
 
-        <div class="student-form">
-            <div>
-                <label>Student ID</label>
-                <input @bind="studentId" placeholder="Enter student ID" />
+            <!-- Modal Header -->
+            <div class="student-form-header">
+
+                <div class="form-header-content">
+                    <div class="form-header-icon">
+                        <i class="bi bi-person-plus-fill"></i>
+                    </div>
+
+                    <div>
+                        <h2>@(isEditing ? "Edit Student" : "Add New Student")</h2>
+                        <p>Enter the student information below.</p>
+                    </div>
+                </div>
+
+                <button type="button"
+                        class="close-form-btn"
+                        title="Close"
+                        @onclick="CloseForm">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+
             </div>
 
-            <div>
-                <label>Full Name</label>
-                <input @bind="fullName" placeholder="Enter full name" />
+            <!-- Modal Form -->
+            <div class="student-form-body">
+
+                @if (!string.IsNullOrWhiteSpace(errorMessage))
+                {
+                    <div class="student-error-message">
+                        <i class="bi bi-exclamation-circle-fill"></i>
+                        @errorMessage
+                    </div>
+                }
+
+                <div class="student-form-grid">
+
+                    <div class="student-field">
+                        <label>Student ID <span>*</span></label>
+                        <input @bind="studentId"
+                               placeholder="Enter student ID" />
+                    </div>
+
+                    <div class="student-field">
+                        <label>Full Name <span>*</span></label>
+                        <input @bind="fullName"
+                               placeholder="Enter full name" />
+                    </div>
+
+                    <div class="student-field">
+                        <label>Email</label>
+                        <input type="email"
+                               @bind="email"
+                               placeholder="Enter email address" />
+                    </div>
+
+                    <div class="student-field">
+                        <label>Phone Number</label>
+                        <input type="tel"
+                               @bind="phone"
+                               placeholder="Enter phone number" />
+                    </div>
+
+                    <div class="student-field">
+                        <label>Date of Birth</label>
+                        <input type="date"
+                               @bind="dateOfBirth" />
+                    </div>
+
+                    <div class="student-field">
+                        <label>Gender</label>
+                        <select @bind="gender">
+                            <option value="">Select gender</option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+
+                    <div class="student-field">
+                        <label>Academic Programme</label>
+                        <input @bind="programme"
+                               placeholder="Enter programme" />
+                    </div>
+
+                    <div class="student-field">
+                        <label>Semester</label>
+                        <input @bind="semester"
+                               placeholder="Enter semester" />
+                    </div>
+
+                    <div class="student-field full-width">
+                        <label>Address</label>
+                        <input @bind="address"
+                               placeholder="Enter student address" />
+                    </div>
+
+                </div>
+
+                <!-- Modal Actions -->
+                <div class="student-form-actions">
+
+                    <button type="button"
+                            class="cancel-student-btn"
+                            @onclick="CloseForm">
+                        Cancel
+                    </button>
+
+                    <button type="button"
+                            class="save-student-btn"
+                            @onclick="SaveStudent"
+                            disabled="@isSaving">
+
+                        @if (isSaving)
+                        {
+                            <span class="spinner-border spinner-border-sm"></span>
+                            <span>Saving...</span>
+                        }
+                        else
+                        {
+                            <i class="bi bi-check-circle-fill"></i>
+                            <span>@(isEditing ? "Update Student" : "Save Student")</span>
+                        }
+
+                    </button>
+
+                </div>
+
             </div>
 
-            <div>
-                <label>Email</label>
-                <input type="email" @bind="email" placeholder="Enter email" />
-            </div>
+        </section>
 
-            <div>
-                <label>Phone Number</label>
-                <input @bind="phone" placeholder="Enter phone number" />
-            </div>
-
-            <div>
-                <label>Date of Birth</label>
-                <input type="date" @bind="dateOfBirth" />
-            </div>
-
-            <div>
-                <label>Gender</label>
-                <select @bind="gender">
-                    <option value="">Select gender</option>
-                    <option>Male</option>
-                    <option>Female</option>
-                    <option>Other</option>
-                </select>
-            </div>
-
-            <div>
-                <label>Academic Programme</label>
-                <input @bind="programme" placeholder="Enter programme" />
-            </div>
-
-            <div>
-                <label>Semester</label>
-                <input @bind="semester" placeholder="Enter semester" />
-            </div>
-
-            <div class="full-width">
-                <label>Address</label>
-                <input @bind="address" placeholder="Enter address" />
-            </div>
-        </div>
-
-        <div class="form-actions">
-            <button class="cancel-btn" @onclick="CloseForm">
-                Cancel
-            </button>
-
-            <button class="save-btn" @onclick="SaveStudent" disabled="@isSaving">
-                @(isSaving ? "Saving..." : isEditing ? "Update Student" : "Save Student")
-            </button>
-        </div>
     </div>
 }
-
-<div class="students-toolbar">
-    <input type="text" placeholder="Search students..." />
-</div>
-
-<div class="students-table-container">
-    <table class="students-table">
-        <thead>
-            <tr>
-                <th>Student ID</th>
-                <th>Student Name</th>
-                <th>Email</th>
-                <th>Phone</th>
-                <th>Actions</th>
-            </tr>
-        </thead>
-
-        <tbody>
-            @if (students.Count == 0)
-            {
-                <tr>
-                    <td colspan="5" class="empty-message">
-                        No students found. Add your first student.
-                    </td>
-                </tr>
-            }
-            else
-            {
-                @foreach (var student in students)
-                {
-                    <tr>
-                        <td>@student.StudentId</td>
-                        <td>@student.FullName</td>
-                        <td>@student.Email</td>
-                        <td>@student.Phone</td>
-                        <td>
-                            <button @onclick="() => EditStudent(student)">
-                                Edit
-                            </button>
-
-                            <button @onclick="() => DeleteStudent(student.Id)">
-                                Delete
-                            </button>
-                        </td>
-                    </tr>
-                }
-            }
-        </tbody>
-    </table>
-</div>
 
 @code {
     private bool showForm = false;
@@ -161,26 +431,79 @@
     private string address = "";
 
     private string errorMessage = "";
+    private string pageMessage = "";
+    private string searchText = "";
 
     private List<Student> students = new();
+
+    // Filter students using the search text.
+    private List<Student> filteredStudents =>
+        students.Where(s =>
+        {
+            var search = searchText.Trim();
+
+            return string.IsNullOrWhiteSpace(search) ||
+                (s.StudentId ?? "").Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                (s.FullName ?? "").Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                (s.Email ?? "").Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                (s.Phone ?? "").Contains(search, StringComparison.OrdinalIgnoreCase);
+        })
+        .OrderBy(s => s.FullName)
+        .ToList();
+
+    // Count unique programmes.
+    private int TotalProgrammes =>
+        students
+            .Select(s => s.Programme)
+            .Where(p => !string.IsNullOrWhiteSpace(p))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Count();
+
+    // Count unique semesters.
+    private int TotalSemesters =>
+        students
+            .Select(s => s.Semester)
+            .Where(s => !string.IsNullOrWhiteSpace(s))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Count();
+
+    // Generate initials for the student avatar.
+    private string GetInitials(string name)
+    {
+        var parts = (name ?? "")
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+        if (parts.Length == 0)
+            return "ST";
+
+        return string.Concat(
+            parts.Take(2).Select(p => char.ToUpperInvariant(p[0]))
+        );
+    }
 
     protected override async Task OnInitializedAsync()
     {
         await LoadStudents();
     }
 
+    // Load student records from the database.
     private async Task LoadStudents()
     {
         students = await StudentService.GetStudentsAsync();
     }
 
+    // Open the Add Student form.
     private void OpenForm()
     {
         ClearForm();
+
         isEditing = false;
+        editingStudentId = 0;
+        pageMessage = "";
         showForm = true;
     }
 
+    // Load an existing student into the Edit form.
     private void EditStudent(Student student)
     {
         editingStudentId = student.Id;
@@ -197,9 +520,11 @@
 
         isEditing = true;
         errorMessage = "";
+        pageMessage = "";
         showForm = true;
     }
 
+    // Delete a student after confirmation.
     private async Task DeleteStudent(int id)
     {
         bool confirmed = await JS.InvokeAsync<bool>(
@@ -214,19 +539,23 @@
         {
             await StudentService.DeleteStudentAsync(id);
             await LoadStudents();
+
+            pageMessage = "Student deleted successfully.";
         }
         catch (Exception)
         {
-            errorMessage = "Unable to delete student.";
+            pageMessage = "Unable to delete student.";
         }
     }
 
+    // Close the Add / Edit form.
     private void CloseForm()
     {
         showForm = false;
         errorMessage = "";
     }
 
+    // Clear all form fields.
     private void ClearForm()
     {
         studentId = "";
@@ -238,9 +567,12 @@
         programme = "";
         semester = "";
         address = "";
+
         errorMessage = "";
+        editingStudentId = 0;
     }
 
+    // Save a new student or update an existing student.
     private async Task SaveStudent()
     {
         if (string.IsNullOrWhiteSpace(studentId) ||
@@ -255,11 +587,12 @@
 
         try
         {
+            // Check whether the Student ID already exists.
             var duplicate = students.Any(s =>
-                s.StudentId.Equals(
+                (s.StudentId ?? "").Equals(
                     studentId.Trim(),
                     StringComparison.OrdinalIgnoreCase)
-                && s.Id != editingStudentId);
+                && (!isEditing || s.Id != editingStudentId));
 
             if (duplicate)
             {
@@ -281,7 +614,9 @@
                 Address = address.Trim()
             };
 
-            if (isEditing)
+            bool wasEditing = isEditing;
+
+            if (wasEditing)
             {
                 await StudentService.UpdateStudentAsync(student);
             }
@@ -295,6 +630,10 @@
             ClearForm();
             showForm = false;
             isEditing = false;
+
+            pageMessage = wasEditing
+                ? "Student updated successfully."
+                : "Student added successfully.";
         }
         catch (DbUpdateException)
         {

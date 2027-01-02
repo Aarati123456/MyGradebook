@@ -1,0 +1,364 @@
+
+@page "/assessments"
+@using MyGradebook.Components.Pages.Models
+@using System
+@using System.Linq
+@using System.Collections.Generic
+
+<div class="assessment-dashboard">
+
+    <!-- Dashboard Header -->
+    <div class="assessment-hero">
+        <div class="hero-content">
+            <span class="hero-label">
+                <i class="bi bi-mortarboard-fill"></i>
+                ACADEMIC MANAGEMENT
+            </span>
+
+            <h1>Assessment Management</h1>
+            <p>Organise, track and manage all your academic assessments in one place.</p>
+        </div>
+
+        <div class="hero-icon">
+            <i class="bi bi-clipboard2-check-fill"></i>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="summary-grid">
+
+        <div class="summary-card">
+            <div class="summary-icon purple">
+                <i class="bi bi-clipboard-data-fill"></i>
+            </div>
+            <div>
+                <p>Total Assessments</p>
+                <h2>@assessments.Count</h2>
+                <span>Assessments created</span>
+            </div>
+        </div>
+
+        <div class="summary-card">
+            <div class="summary-icon blue">
+                <i class="bi bi-award-fill"></i>
+            </div>
+            <div>
+                <p>Total Marks</p>
+                <h2>@TotalMarks.ToString("0.##")</h2>
+                <span>Combined maximum marks</span>
+            </div>
+        </div>
+
+        <div class="summary-card">
+            <div class="summary-icon orange">
+                <i class="bi bi-book-half"></i>
+            </div>
+            <div>
+                <p>Total Subjects</p>
+                <h2>@TotalSubjects</h2>
+                <span>Subjects with assessments</span>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Form and Assessment List -->
+    <div class="assessment-content">
+
+        <!-- Add Assessment Form -->
+        <div class="panel form-panel">
+
+            <div class="panel-heading">
+                <div class="heading-icon">
+                    <i class="bi bi-plus-circle-fill"></i>
+                </div>
+                <div>
+                    <h3>@(isEditing ? "Edit Assessment" : "Add New Assessment")</h3>
+                    <p>Enter the assessment details below.</p>
+                </div>
+            </div>
+
+            <EditForm Model="@newAssessment" OnValidSubmit="SaveAssessment">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+
+                <div class="form-group">
+                    <label>Assessment Name</label>
+                    <InputText class="assessment-input"
+                               placeholder="e.g. Mid Term Examination"
+                               @bind-Value="newAssessment.AssessmentName" />
+                </div>
+
+                <div class="form-group">
+                    <label>Subject</label>
+                    <InputText class="assessment-input"
+                               placeholder="Enter subject name"
+                               @bind-Value="newAssessment.Subject" />
+                </div>
+
+                <div class="form-group">
+                    <label>Assessment Date</label>
+                    <InputDate class="assessment-input"
+                               @bind-Value="newAssessment.AssessmentDate" />
+                </div>
+
+                <div class="form-group">
+                    <label>Total Marks</label>
+                    <InputNumber class="assessment-input"
+                                 placeholder="e.g. 100"
+                                 @bind-Value="newAssessment.TotalMarks" />
+                </div>
+
+                <div class="form-group">
+                    <label>Assessment Type</label>
+                    <InputSelect class="assessment-input"
+                                 @bind-Value="newAssessment.AssessmentType">
+                        <option value="">Select assessment type</option>
+                        <option value="Assignment">Assignment</option>
+                        <option value="Quiz">Quiz</option>
+                        <option value="Class Test">Class Test</option>
+                        <option value="Mid Term">Mid Term</option>
+                        <option value="Final Exam">Final Exam</option>
+                        <option value="Practical">Practical</option>
+                    </InputSelect>
+                </div>
+
+                <button type="submit" class="save-button">
+                    <i class="bi @(isEditing ? "bi-check-circle-fill" : "bi-plus-circle-fill")"></i>
+                    @(isEditing ? "Update Assessment" : "Add Assessment")
+                </button>
+
+                @if (isEditing)
+                {
+                    <button type="button" class="cancel-button"
+                            @onclick="CancelEdit">
+                        Cancel Editing
+                    </button>
+                }
+            </EditForm>
+
+        </div>
+
+        <!-- Assessment List -->
+        <div class="panel list-panel">
+
+            <div class="list-heading">
+                <div>
+                    <h3>Assessment List</h3>
+                    <p>View and manage your assessments.</p>
+                </div>
+
+                <span class="assessment-count">
+                    @assessments.Count Total
+                </span>
+            </div>
+
+            <!-- Search -->
+            <div class="search-box">
+                <i class="bi bi-search"></i>
+                <input type="search"
+                       placeholder="Search by name, subject or type..."
+                       @bind="searchTerm"
+                       @bind:event="oninput" />
+            </div>
+
+            <!-- Assessment Table -->
+            <div class="table-responsive">
+                <table class="assessment-table">
+                    <thead>
+                        <tr>
+                            <th>Assessment Name</th>
+                            <th>Subject</th>
+                            <th>Date</th>
+                            <th>Total Marks</th>
+                            <th>Type</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @if (FilteredAssessments.Any())
+                        {
+                            @foreach (var assessment in FilteredAssessments)
+                            {
+                                <tr>
+                                    <td class="assessment-name">
+                                        @assessment.AssessmentName
+                                    </td>
+
+                                    <td>@assessment.Subject</td>
+
+                                    <td>@assessment.AssessmentDate.ToString("dd MMM yyyy")</td>
+
+                                    <td>
+                                        <span class="marks-badge">
+                                            @assessment.TotalMarks.ToString("0.##")
+                                        </span>
+                                    </td>
+
+                                    <td>
+                                        <span class="type-badge">
+                                            @assessment.AssessmentType
+                                        </span>
+                                    </td>
+
+                                    <td>
+                                        <div class="action-buttons">
+                                            <button type="button"
+                                                    class="edit-button"
+                                                    title="Edit"
+                                                    @onclick="() => EditAssessment(assessment)">
+                                                <i class="bi bi-pencil-square"></i>
+                                            </button>
+
+                                            <button type="button"
+                                                    class="delete-button"
+                                                    title="Delete"
+                                                    @onclick="() => DeleteAssessment(assessment.Id)">
+                                                <i class="bi bi-trash-fill"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="6">
+                                    <div class="empty-state">
+                                        <i class="bi bi-clipboard-x"></i>
+
+                                        @if (assessments.Count == 0)
+                                        {
+                                            <h4>No Assessments Yet</h4>
+                                            <p>Add your first assessment using the form.</p>
+                                        }
+                                        else
+                                        {
+                                            <h4>No Matching Assessments</h4>
+                                            <p>Try searching with a different keyword.</p>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+@code {
+    private Assessment newAssessment = new()
+    {
+        AssessmentDate = DateTime.Today
+    };
+
+    private List<Assessment> assessments = new();
+
+    private bool isEditing = false;
+
+    private int nextId = 1;
+
+    private string searchTerm = string.Empty;
+
+    private double TotalMarks =>
+        assessments.Sum(a => a.TotalMarks);
+
+    private int TotalSubjects =>
+        assessments
+            .Select(a => a.Subject)
+            .Where(s => !string.IsNullOrWhiteSpace(s))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Count();
+
+    private IEnumerable<Assessment> FilteredAssessments =>
+        assessments
+            .Where(a =>
+                string.IsNullOrWhiteSpace(searchTerm) ||
+                a.AssessmentName.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
+                a.Subject.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
+                a.AssessmentType.Contains(searchTerm, StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(a => a.AssessmentDate);
+
+    private void SaveAssessment()
+    {
+        if (isEditing)
+        {
+            var existing = assessments.FirstOrDefault(
+                a => a.Id == newAssessment.Id);
+
+            if (existing != null)
+            {
+                existing.AssessmentName = newAssessment.AssessmentName;
+                existing.Subject = newAssessment.Subject;
+                existing.AssessmentDate = newAssessment.AssessmentDate;
+                existing.TotalMarks = newAssessment.TotalMarks;
+                existing.AssessmentType = newAssessment.AssessmentType;
+            }
+
+            isEditing = false;
+        }
+        else
+        {
+            newAssessment.Id = nextId++;
+
+            assessments.Add(new Assessment
+            {
+                Id = newAssessment.Id,
+                AssessmentName = newAssessment.AssessmentName,
+                Subject = newAssessment.Subject,
+                AssessmentDate = newAssessment.AssessmentDate,
+                TotalMarks = newAssessment.TotalMarks,
+                AssessmentType = newAssessment.AssessmentType
+            });
+        }
+
+        ResetForm();
+    }
+
+    private void EditAssessment(Assessment assessment)
+    {
+        newAssessment = new Assessment
+        {
+            Id = assessment.Id,
+            AssessmentName = assessment.AssessmentName,
+            Subject = assessment.Subject,
+            AssessmentDate = assessment.AssessmentDate,
+            TotalMarks = assessment.TotalMarks,
+            AssessmentType = assessment.AssessmentType
+        };
+
+        isEditing = true;
+    }
+
+    private void DeleteAssessment(int id)
+    {
+        var assessment = assessments.FirstOrDefault(a => a.Id == id);
+
+        if (assessment != null)
+        {
+            assessments.Remove(assessment);
+        }
+    }
+
+    private void CancelEdit()
+    {
+        ResetForm();
+    }
+
+    private void ResetForm()
+    {
+        newAssessment = new Assessment
+        {
+            AssessmentDate = DateTime.Today
+        };
+
+        isEditing = false;
+    }
+}

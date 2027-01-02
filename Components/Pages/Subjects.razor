@@ -1,0 +1,342 @@
+
+@page "/subjects"
+@using Microsoft.EntityFrameworkCore
+@using MyGradebook.Models
+@using MyGradebook.Services
+@inject SubjectService SubjectService
+@inject IJSRuntime JS
+
+<PageTitle>Subjects - MyGradebook</PageTitle>
+
+<div class="subjects-page">
+
+    <div class="subjects-header">
+        <div class="subjects-title">
+            <div class="subjects-icon">📚</div>
+            <div>
+                <h1>Subjects</h1>
+                <p>Manage and organize academic subjects.</p>
+            </div>
+        </div>
+
+        <button class="subjects-add-btn" @onclick="OpenForm">
+            + Add Subject
+        </button>
+    </div>
+
+    <div class="subjects-stats">
+        <div class="subject-stat-card purple">
+            <div class="stat-icon">📚</div>
+            <div>
+                <h2>@subjects.Count</h2>
+                <p>Total Subjects</p>
+            </div>
+        </div>
+
+        <div class="subject-stat-card green">
+            <div class="stat-icon">✓</div>
+            <div>
+                <h2>@subjects.Sum(s => s.CreditHours)</h2>
+                <p>Total Credit Hours</p>
+            </div>
+        </div>
+
+        <div class="subject-stat-card blue">
+            <div class="stat-icon">🎓</div>
+            <div>
+                <h2>@subjects.Select(s => s.Semester).Distinct().Count()</h2>
+                <p>Different Semesters</p>
+            </div>
+        </div>
+    </div>
+
+    @if (showForm)
+    {
+        <div class="subject-form-container">
+            <h2>@(isEditing ? "Edit Subject" : "Add New Subject")</h2>
+
+            @if (!string.IsNullOrWhiteSpace(errorMessage))
+            {
+                <p class="subject-error">@errorMessage</p>
+            }
+
+            <div class="subject-form">
+                <div>
+                    <label>Subject Code</label>
+                    <input @bind="subjectCode" placeholder="Enter subject code" />
+                </div>
+
+                <div>
+                    <label>Subject Name</label>
+                    <input @bind="subjectName" placeholder="Enter subject name" />
+                </div>
+
+                <div>
+                    <label>Credit Hours</label>
+                    <input type="number" min="1" max="10" @bind="creditHours" />
+                </div>
+
+                <div>
+                    <label>Semester</label>
+                    <select @bind="semester">
+                        <option value="">Select semester</option>
+                        <option>Semester 1</option>
+                        <option>Semester 2</option>
+                        <option>Semester 3</option>
+                        <option>Semester 4</option>
+                        <option>Semester 5</option>
+                        <option>Semester 6</option>
+                        <option>Semester 7</option>
+                        <option>Semester 8</option>
+                    </select>
+                </div>
+
+                <div class="subject-full-width">
+                    <label>Description</label>
+                    <input @bind="description" placeholder="Enter subject description" />
+                </div>
+            </div>
+
+            <div class="subject-form-actions">
+                <button class="subject-cancel-btn" @onclick="CloseForm">
+                    Cancel
+                </button>
+
+                <button class="subject-save-btn" @onclick="SaveSubject" disabled="@isSaving">
+                    @(isSaving ? "Saving..." : isEditing ? "Update Subject" : "Save Subject")
+                </button>
+            </div>
+        </div>
+    }
+
+    <div class="subjects-search">
+        <span>⌕</span>
+        <input type="text"
+               placeholder="Search subjects by code, name or semester..."
+               @bind="searchText"
+               @bind:event="oninput" />
+    </div>
+
+    <div class="subjects-table-container">
+        <table class="subjects-table">
+            <thead>
+                <tr>
+                    <th>Subject Code</th>
+                    <th>Subject Name</th>
+                    <th>Credit Hours</th>
+                    <th>Semester</th>
+                    <th>Description</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                @if (filteredSubjects.Count == 0)
+                {
+                    <tr>
+                        <td colspan="6" class="subject-empty">
+                            @(subjects.Count == 0
+                                ? "No subjects found. Add your first subject."
+                                : "No matching subjects found.")
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var subject in filteredSubjects)
+                    {
+                        <tr>
+                            <td><strong>@subject.SubjectCode</strong></td>
+                            <td>@subject.SubjectName</td>
+                            <td>@subject.CreditHours</td>
+                            <td><span class="semester-badge">@subject.Semester</span></td>
+                            <td>@subject.Description</td>
+                            <td class="subject-actions">
+                                <button class="subject-edit-btn"
+                                        @onclick="() => EditSubject(subject)">
+                                    ✎ Edit
+                                </button>
+
+                                <button class="subject-delete-btn"
+                                        @onclick="() => DeleteSubject(subject.Id)">
+                                    Delete
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+
+        <div class="subjects-table-footer">
+            Showing @filteredSubjects.Count of @subjects.Count subjects
+        </div>
+    </div>
+
+</div>
+
+@code {
+    private bool showForm = false;
+    private bool isSaving = false;
+    private bool isEditing = false;
+
+    private int editingSubjectId;
+
+    private string subjectCode = "";
+    private string subjectName = "";
+    private int creditHours = 3;
+    private string semester = "";
+    private string description = "";
+    private string searchText = "";
+    private string errorMessage = "";
+
+    private List<Subject> subjects = new();
+
+    private List<Subject> filteredSubjects =>
+        subjects.Where(s =>
+            s.SubjectCode.Contains(searchText.Trim(), StringComparison.OrdinalIgnoreCase) ||
+            s.SubjectName.Contains(searchText.Trim(), StringComparison.OrdinalIgnoreCase) ||
+            s.Semester.Contains(searchText.Trim(), StringComparison.OrdinalIgnoreCase)
+        ).ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadSubjects();
+    }
+
+    private async Task LoadSubjects()
+    {
+        subjects = await SubjectService.GetSubjectsAsync();
+    }
+
+    private void OpenForm()
+    {
+        ClearForm();
+        isEditing = false;
+        showForm = true;
+    }
+
+    private void EditSubject(Subject subject)
+    {
+        editingSubjectId = subject.Id;
+
+        subjectCode = subject.SubjectCode;
+        subjectName = subject.SubjectName;
+        creditHours = subject.CreditHours;
+        semester = subject.Semester;
+        description = subject.Description;
+
+        isEditing = true;
+        errorMessage = "";
+        showForm = true;
+    }
+
+    private async Task DeleteSubject(int id)
+    {
+        bool confirmed = await JS.InvokeAsync<bool>(
+            "confirm",
+            "Are you sure you want to delete this subject?"
+        );
+
+        if (!confirmed)
+            return;
+
+        try
+        {
+            await SubjectService.DeleteSubjectAsync(id);
+            await LoadSubjects();
+        }
+        catch (Exception)
+        {
+            errorMessage = "Unable to delete subject.";
+        }
+    }
+
+    private void CloseForm()
+    {
+        showForm = false;
+        errorMessage = "";
+    }
+
+    private void ClearForm()
+    {
+        subjectCode = "";
+        subjectName = "";
+        creditHours = 3;
+        semester = "";
+        description = "";
+        errorMessage = "";
+    }
+
+    private async Task SaveSubject()
+    {
+        if (string.IsNullOrWhiteSpace(subjectCode) ||
+            string.IsNullOrWhiteSpace(subjectName) ||
+            string.IsNullOrWhiteSpace(semester))
+        {
+            errorMessage = "Subject Code, Subject Name and Semester are required.";
+            return;
+        }
+
+        if (creditHours < 1 || creditHours > 10)
+        {
+            errorMessage = "Credit Hours must be between 1 and 10.";
+            return;
+        }
+
+        isSaving = true;
+        errorMessage = "";
+
+        try
+        {
+            var duplicate = subjects.Any(s =>
+                s.SubjectCode.Equals(
+                    subjectCode.Trim(),
+                    StringComparison.OrdinalIgnoreCase)
+                && s.Id != editingSubjectId);
+
+            if (duplicate)
+            {
+                errorMessage = "This Subject Code already exists.";
+                return;
+            }
+
+            var subject = new Subject
+            {
+                Id = isEditing ? editingSubjectId : 0,
+                SubjectCode = subjectCode.Trim(),
+                SubjectName = subjectName.Trim(),
+                CreditHours = creditHours,
+                Semester = semester,
+                Description = description.Trim()
+            };
+
+            if (isEditing)
+            {
+                await SubjectService.UpdateSubjectAsync(subject);
+            }
+            else
+            {
+                await SubjectService.AddSubjectAsync(subject);
+            }
+
+            await LoadSubjects();
+
+            ClearForm();
+            showForm = false;
+            isEditing = false;
+        }
+        catch (DbUpdateException)
+        {
+            errorMessage = "Unable to save subject. Please check the Subject Code.";
+        }
+        catch (Exception)
+        {
+            errorMessage = "Something went wrong while saving the subject.";
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+}
